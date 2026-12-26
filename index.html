@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>麻雀牌効率学習</title>
+  <style>
+    :root {
+      --bg: #0f241b;
+      --panel: #173528;
+      --panel-2: #1f4635;
+      --text: #f3f7f4;
+      --muted: #b7cbc0;
+      --accent: #f0b429;
+      --danger: #e05a47;
+      --ok: #38b279;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app { max-width: 1080px; margin: 0 auto; }
+
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    h1 { margin: 0; font-size: 1.25rem; }
+
+    button {
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    button.secondary { background: transparent; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    button[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: rgba(240, 180, 41, 0.18);
+      color: var(--accent);
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .hidden { display: none !important; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .section-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 10px 0 6px;
+    }
+
+    .hint-text {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .status-text { color: var(--accent); font-weight: 700; }
+
+    /* 打牌評価（SVG記号）表示エリア */
+    .verdict-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 54px;
+      padding: 8px 12px;
+      margin: 8px 0 4px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .verdict-svg-wrap {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .verdict-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .verdict-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .verdict-title {
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .verdict-detail {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .verdict-double { color: #ef4444; }
+    .verdict-circle { color: #38b279; }
+    .verdict-triangle { color: #f0b429; }
+    .verdict-cross { color: #9ca3af; }
+
+    /* 0向聴（聴牌・リーチ形）の待ち牌バー */
+    .tenpai-bar {
+      margin: 10px 0 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(240, 180, 41, 0.14);
+      border: 1px solid rgba(240, 180, 41, 0.65);
+    }
+
+    .tenpai-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .tenpai-badge {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: var(--accent);
+      color: #1a1a1a;
+    }
+
+    .tenpai-total {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .tenpai-tiles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .tenpai-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px 3px 4px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .tenpai-chip svg {
+      width: 24px;
+      height: 33px;
+      display: block;
+    }
+
+    .hand-row, .meld-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 36px;
+      align-items: center;
+    }
+
+    .meld-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.85rem;
+    }
+
+    .tile {
+      width: 44px;
+      height: 60px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.1s ease;
+    }
+
+    .tile svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+    }
+
+    .tile:hover { transform: translateY(-4px); }
+    .tile.tsumo {
+      filter: drop-shadow(0 0 5px rgba(240, 180, 41, 0.9));
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .stat {
+      background: rgba(0, 0, 0, 0.22);
+      padding: 10px 12px;
+      border-radius: 8px;
+    }
+
+    .stat .k { font-size: 0.78rem; color: var(--muted); }
+    .stat .v { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 8px 6px;
+      text-align: left;
+    }
+
+    .best { color: var(--ok); font-weight: 700; }
+
+    /* 打牌履歴（直近10件の判定記号一覧） */
+    .history-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .history-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .history-chip svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    @media (max-width: 640px) {
+      .tile { width: 36px; height: 50px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <h1>麻雀牌効率学習用</h1>
+    </header>
+    <!-- 一人麻雀（門前＋暗槓のみ・疑似鳴きなし） -->
+    <section id="mode-solo">
+      <div class="panel">
+        <div class="controls">
+          <button id="btn-solo-new" type="button">配牌やり直し</button>
+          <button id="btn-solo-ankan" type="button" class="secondary" disabled>暗槓する</button>
+          <span id="solo-status" class="status-text"></span>
+        </div>
+
+        <!-- SVG評価マーク表示バー -->
+        <div id="solo-verdict" class="verdict-bar" aria-live="polite">
+          <div id="solo-verdict-icon" class="verdict-svg-wrap"></div>
+          <div class="verdict-text">
+            <div id="solo-verdict-title" class="verdict-title">牌を選んで打牌してください</div>
+            <div id="solo-verdict-detail" class="verdict-detail">打牌ごとに、赤い二重丸（最善）・丸（良い）・三角（次点）・バツ（悪手）で評価します。</div>
+          </div>
+        </div>
+
+        <div class="section-label">暗槓（確定面子）</div>
+        <div id="solo-melds" class="meld-row"></div>
+
+        <!-- 0向聴（聴牌・リーチ形）時の待ち牌バー -->
+        <div id="solo-tenpai-bar" class="tenpai-bar hidden" aria-live="polite">
+          <div class="tenpai-head">
+            <span class="tenpai-badge">0向聴（聴牌・リーチ形）</span>
+            <span id="solo-tenpai-total" class="tenpai-total"></span>
+          </div>
+          <div id="solo-tenpai-tiles" class="tenpai-tiles"></div>
+        </div>
+
+        <div class="section-label">手牌（クリックで打牌 / 右端がツモ牌）</div>
+        <div id="solo-hand" class="hand-row"></div>
+
+        <div class="stats">
+          <div class="stat"><div class="k">現在の向聴数</div><div id="solo-shanten" class="v">-</div></div>
+          <div class="stat"><div class="k">残り山牌</div><div id="solo-wall" class="v">-</div></div>
+          <div class="stat"><div class="k">打牌数</div><div id="solo-turns" class="v">0</div></div>
+          <div class="stat"><div class="k">最善一致率</div><div id="solo-accuracy" class="v">-</div></div>
+        </div>
+
+        <div class="section-label">打牌履歴（直近10件）</div>
+        <div id="solo-history" class="history-row"><span class="hint-text">まだ打牌していません</span></div>
+      </div>
+
+      <div class="panel">
+        <div class="controls" style="margin-bottom:0; justify-content:space-between;">
+          <strong>打牌候補ごとの受け入れ評価（上位8牌）</strong>
+          <button
+            id="btn-toggle-advice"
+            type="button"
+            class="secondary"
+            aria-pressed="false"
+            aria-controls="solo-advice"
+          >
+            受け入れ評価を表示
+          </button>
+        </div>
+        <div id="solo-advice" class="hidden" aria-expanded="false"></div>
+      </div>
+    </section>
+
+    <!-- 手牌ビルダー（一先ず非表示） -->
+    <section id="mode-builder" class="hidden" aria-hidden="true"></section>
+  </div>
+
+  <script>
+    (() => {
+      // ===== 1. 牌定義・SVG描画・共通ヘルパー =====
+      const TILES = [
+        ...Array.from({ length: 9 }, (_, i) => ({ id: i, suit: 'man', rank: i + 1, label: `${i + 1}m`, short: `${i + 1}萬` })),
+        ...Array.from({ length: 9 }, (_, i) => ({ id: i + 9, suit: 'pin', rank: i + 1, label: `${i + 1}p`, short: `${i + 1}筒` })),
+        ...Array.from({ length: 9 }, (_, i) => ({ id: i + 18, suit: 'sou', rank: i + 1, label: `${i + 1}s`, short: `${i + 1}索` })),
+        { id: 27, suit: 'honor', rank: 1, label: '東', short: '東' },
+        { id: 28, suit: 'honor', rank: 2, label: '南', short: '南' },
+        { id: 29, suit: 'honor', rank: 3, label: '西', short: '西' },
+        { id: 30, suit: 'honor', rank: 4, label: '北', short: '北' },
+        { id: 31, suit: 'honor', rank: 5, label: '白', short: '白' },
+        { id: 32, suit: 'honor', rank: 6, label: '發', short: '發' },
+        { id: 33, suit: 'honor', rank: 7, label: '中', short: '中' },
+      ];
+
+      const YAOCHU_IDS = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+
+      function toCounts(ids) {
+        const counts = Array(34).fill(0);
+        for (const id of ids) counts[id]++;
+        return counts;
+      }
+
+      // SVG評価記号（赤い二重丸 / 丸 / 三角 / バツ）
+      function buildVerdictSvg(rankKey) {
+        if (rankKey === 'double') {
+          return `
+            <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-label="最善一致（赤い二重丸）">
+              <circle cx="24" cy="24" r="19" fill="none" stroke="#ef4444" stroke-width="4.2"/>
+              <circle cx="24" cy="24" r="11" fill="none" stroke="#ef4444" stroke-width="4.2"/>
+            </svg>`;
+        }
+        if (rankKey === 'circle') {
+          return `
+            <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-label="良い打牌（丸）">
+              <circle cx="24" cy="24" r="17" fill="none" stroke="#38b279" stroke-width="4.6"/>
+            </svg>`;
+        }
+        if (rankKey === 'triangle') {
+          return `
+            <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-label="次点（三角）">
+              <polygon points="24,7 42,39 6,39" fill="none" stroke="#f0b429" stroke-width="4.6" stroke-linejoin="round"/>
+            </svg>`;
+        }
+        return `
+          <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-label="悪手（バツ）">
+            <line x1="11" y1="11" x2="37" y2="37" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>
+            <line x1="37" y1="11" x2="11" y2="37" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>
+          </svg>`;
+      }
+
+      // インラインSVG麻雀牌
+      function buildTileSvg(id) {
+        const tile = TILES[id];
+        const suit = tile.suit;
+        const rank = tile.rank;
+
+        const baseFrame = `
+          <rect x="1" y="1" width="42" height="58" rx="6" fill="#2e7d52" stroke="#1b4d32" stroke-width="1"/>
+          <rect x="1" y="1" width="42" height="54" rx="6" fill="#fffdf7" stroke="#d4cbb8" stroke-width="1"/>
+          <rect x="3" y="3" width="38" height="50" rx="4" fill="none" stroke="#f0ebe0" stroke-width="1"/>
+        `;
+
+        let inner = '';
+
+        if (suit === 'man') {
+          const kanji = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'][rank];
+          inner = `
+            <text x="22" y="25" text-anchor="middle" font-size="20" font-weight="900" fill="#1f2937" font-family="serif">${kanji}</text>
+            <text x="22" y="47" text-anchor="middle" font-size="19" font-weight="900" fill="#c81e1e" font-family="serif">萬</text>
+          `;
+        } else if (suit === 'pin') {
+          const pinLayouts = {
+            1: [[22, 28, 12, '#c81e1e', '#1d4ed8']],
+            2: [[22, 17, 7, '#1d4ed8'], [22, 39, 7, '#1d4ed8']],
+            3: [[13, 14, 6, '#1d4ed8'], [22, 28, 6, '#c81e1e'], [31, 42, 6, '#15803d']],
+            4: [[14, 17, 6.5, '#1d4ed8'], [30, 17, 6.5, '#1d4ed8'], [14, 39, 6.5, '#1d4ed8'], [30, 39, 6.5, '#1d4ed8']],
+            5: [[13, 15, 5.8, '#1d4ed8'], [31, 15, 5.8, '#1d4ed8'], [22, 28, 6.2, '#c81e1e'], [13, 41, 5.8, '#1d4ed8'], [31, 41, 5.8, '#1d4ed8']],
+            6: [[14, 14, 5.5, '#15803d'], [30, 14, 5.5, '#15803d'], [14, 28, 5.5, '#c81e1e'], [30, 28, 5.5, '#c81e1e'], [14, 42, 5.5, '#c81e1e'], [30, 42, 5.5, '#c81e1e']],
+            7: [[12, 13, 4.8, '#15803d'], [22, 16, 4.8, '#15803d'], [32, 19, 4.8, '#15803d'], [14, 31, 5, '#c81e1e'], [30, 31, 5, '#c81e1e'], [14, 43, 5, '#c81e1e'], [30, 43, 5, '#c81e1e']],
+            8: [[14, 11.5, 4.6, '#1d4ed8'], [30, 11.5, 4.6, '#1d4ed8'], [14, 22.5, 4.6, '#1d4ed8'], [30, 22.5, 4.6, '#1d4ed8'], [14, 33.5, 4.6, '#1d4ed8'], [30, 33.5, 4.6, '#1d4ed8'], [14, 44.5, 4.6, '#1d4ed8'], [30, 44.5, 4.6, '#1d4ed8']],
+            9: [[12, 14, 4.7, '#1d4ed8'], [22, 14, 4.7, '#1d4ed8'], [32, 14, 4.7, '#1d4ed8'], [12, 28, 4.7, '#c81e1e'], [22, 28, 4.7, '#c81e1e'], [32, 28, 4.7, '#c81e1e'], [12, 42, 4.7, '#15803d'], [22, 42, 4.7, '#15803d'], [32, 42, 4.7, '#15803d']],
+          };
+          inner = pinLayouts[rank].map(([cx, cy, r, fill, ring]) => `
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${ring || '#fff'}" stroke-width="${ring ? 2.2 : 0.8}"/>
+            <circle cx="${cx}" cy="${cy}" r="${(r * 0.35).toFixed(1)}" fill="none" stroke="#fff" stroke-width="1"/>
+          `).join('');
+        } else if (suit === 'sou') {
+          if (rank === 1) {
+            inner = `
+              <circle cx="22" cy="24" r="9" fill="#15803d"/>
+              <circle cx="22" cy="24" r="5" fill="#fffdf7"/>
+              <circle cx="22" cy="24" r="2.6" fill="#c81e1e"/>
+              <path d="M16 36 Q22 48 28 36" fill="none" stroke="#15803d" stroke-width="3" stroke-linecap="round"/>
+              <text x="22" y="13" text-anchor="middle" font-size="9" font-weight="800" fill="#15803d">1索</text>
+            `;
+          } else {
+            const stick = (x, y, h, color = '#15803d') =>
+              `<rect x="${x - 2.3}" y="${y}" width="4.6" height="${h}" rx="2.2" fill="${color}"/>
+               <line x1="${x - 2.3}" y1="${y + h / 2}" x2="${x + 2.3}" y2="${y + h / 2}" stroke="#fffdf7" stroke-width="0.9"/>`;
+            const souLayouts = {
+              2: [[22, 9, 17], [22, 30, 17]],
+              3: [[22, 9, 17], [13, 30, 17], [31, 30, 17]],
+              4: [[14, 9, 17], [30, 9, 17], [14, 30, 17], [30, 30, 17]],
+              5: [[13, 9, 16], [31, 9, 16], [22, 20, 16, '#c81e1e'], [13, 31, 16], [31, 31, 16]],
+              6: [[13, 9, 17], [22, 9, 17], [31, 9, 17], [13, 30, 17], [22, 30, 17], [31, 30, 17]],
+              7: [[22, 8, 12, '#c81e1e'], [13, 21, 12], [22, 21, 12], [31, 21, 12], [13, 35, 12], [22, 35, 12], [31, 35, 12]],
+              8: [[13, 9, 14], [31, 9, 14], [19, 16, 12], [25, 16, 12], [13, 33, 14], [31, 33, 14], [19, 28, 12], [25, 28, 12]],
+              9: [[13, 8, 12], [22, 8, 12, '#c81e1e'], [31, 8, 12], [13, 22, 12], [22, 22, 12, '#c81e1e'], [31, 22, 12], [13, 36, 12], [22, 36, 12, '#c81e1e'], [31, 36, 12]],
+            };
+            inner = souLayouts[rank].map(([x, y, h, c]) => stick(x, y, h, c)).join('');
+          }
+        } else {
+          if (id === 31) {
+            inner = `<rect x="10" y="10" width="24" height="36" rx="3" fill="none" stroke="#9ca3af" stroke-width="2.2"/>`;
+          } else {
+            const color = id === 32 ? '#15803d' : id === 33 ? '#c81e1e' : '#111827';
+            inner = `<text x="22" y="38" text-anchor="middle" font-size="28" font-weight="900" fill="${color}" font-family="serif">${tile.short}</text>`;
+          }
+        }
+
+        return `<svg viewBox="0 0 44 60" xmlns="http://www.w3.org/2000/svg" aria-label="${tile.short}">${baseFrame}${inner}</svg>`;
+      }
+
+      function createTileElement(id, { isTsumo = false, onClick = null } = {}) {
+        const tile = TILES[id];
+        const el = document.createElement('div');
+        const cls = ['tile', tile.suit];
+        if (isTsumo) cls.push('tsumo');
+        el.className = cls.join(' ');
+        el.title = `${tile.short} (${tile.label})`;
+        el.innerHTML = buildTileSvg(id);
+        if (onClick) el.addEventListener('click', onClick);
+        return el;
+      }
+
+      // ===== 2. 向聴数・受け入れ計算 =====
+      function calcShanten(handIds, fixedMelds = 0) {
+        const counts = toCounts(handIds);
+        const needMelds = 4 - fixedMelds;
+        let best = 8;
+
+        if (fixedMelds === 0) {
+          let kokushiUnique = 0;
+          let kokushiPair = 0;
+          for (const id of YAOCHU_IDS) {
+            if (counts[id] > 0) kokushiUnique++;
+            if (counts[id] >= 2) kokushiPair = 1;
+          }
+          const kokushi = 13 - kokushiUnique - kokushiPair;
+          if (kokushi < best) best = kokushi;
+
+          let pairs = 0;
+          let kinds = 0;
+          for (let i = 0; i < 34; i++) {
+            if (counts[i] >= 2) pairs++;
+            if (counts[i] > 0) kinds++;
+          }
+          const chitoi = 6 - pairs + Math.max(0, 7 - kinds);
+          if (chitoi < best) best = chitoi;
+        }
+
+        function dfs(idx, melds, taatsu, hasHead) {
+          while (idx < 34 && counts[idx] === 0) idx++;
+          if (idx === 34) {
+            const remMelds = Math.max(0, needMelds - melds);
+            const usableTaatsu = Math.min(taatsu, remMelds);
+            const shanten = needMelds * 2 - melds * 2 - usableTaatsu - (hasHead ? 1 : 0);
+            if (shanten < best) best = shanten;
+            return;
+          }
+
+          if (!hasHead && counts[idx] >= 2) {
+            counts[idx] -= 2;
+            dfs(idx, melds, taatsu, true);
+            counts[idx] += 2;
+          }
+          if (counts[idx] >= 3) {
+            counts[idx] -= 3;
+            dfs(idx, melds + 1, taatsu, hasHead);
+            counts[idx] += 3;
+          }
+          const suit = Math.floor(idx / 9);
+          const rank = idx % 9;
+          if (suit < 3 && rank <= 6 && counts[idx + 1] > 0 && counts[idx + 2] > 0) {
+            counts[idx]--; counts[idx + 1]--; counts[idx + 2]--;
+            dfs(idx, melds + 1, taatsu, hasHead);
+            counts[idx]++; counts[idx + 1]++; counts[idx + 2]++;
+          }
+          if (counts[idx] >= 2) {
+            counts[idx] -= 2;
+            dfs(idx + 1, melds, taatsu + 1, hasHead);
+            counts[idx] += 2;
+          }
+          if (suit < 3 && rank <= 7 && counts[idx + 1] > 0) {
+            counts[idx]--; counts[idx + 1]--;
+            dfs(idx, melds, taatsu + 1, hasHead);
+            counts[idx]++; counts[idx + 1]++;
+          }
+          if (suit < 3 && rank <= 6 && counts[idx + 2] > 0) {
+            counts[idx]--; counts[idx + 2]--;
+            dfs(idx, melds, taatsu + 1, hasHead);
+            counts[idx]++; counts[idx + 2]++;
+          }
+          counts[idx]--;
+          dfs(idx, melds, taatsu, hasHead);
+          counts[idx]++;
+        }
+
+        dfs(0, 0, 0, false);
+        return best;
+      }
+
+      function calcUkeire(handIds, remainingCounts, fixedMelds = 0) {
+        const baseShanten = calcShanten(handIds, fixedMelds);
+        const tiles = [];
+        let totalCount = 0;
+        for (let id = 0; id < 34; id++) {
+          const rem = remainingCounts[id];
+          if (rem <= 0) continue;
+          if (calcShanten([...handIds, id], fixedMelds) < baseShanten) {
+            tiles.push({ id, rem });
+            totalCount += rem;
+          }
+        }
+        return { baseShanten, tiles, totalCount };
+      }
+
+      // ===== 3. 一人麻雀モード =====
+      let soloState = {
+        wall: [],
+        hand: [],
+        tsumo: null,
+        ankans: [],
+        turns: 0,
+        optimalMatches: 0,
+        finished: false,
+        history: [],
+        lastVerdict: null,
+      };
+      // 受け入れ評価は初期状態で非表示
+      let showSoloAdvice = false;
+
+      function createShuffledWall() {
+        const wall = [];
+        for (let id = 0; id < 34; id++) for (let k = 0; k < 4; k++) wall.push(id);
+        for (let i = wall.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [wall[i], wall[j]] = [wall[j], wall[i]];
+        }
+        return wall;
+      }
+
+      function getAnkanCandidate() {
+        if (soloState.tsumo === null || soloState.wall.length === 0) return null;
+        const counts = toCounts([...soloState.hand, soloState.tsumo]);
+        for (let id = 0; id < 34; id++) if (counts[id] === 4) return id;
+        return null;
+      }
+
+      function getRemainingWallCounts() {
+        const visible = toCounts([
+          ...soloState.hand,
+          ...(soloState.tsumo !== null ? [soloState.tsumo] : []),
+        ]);
+        for (const id of soloState.ankans) visible[id] = 4;
+        return visible.map(c => Math.max(0, 4 - c));
+      }
+
+      function evaluateDiscards() {
+        const all = [...soloState.hand, soloState.tsumo];
+        const visible = toCounts(all);
+        for (const id of soloState.ankans) visible[id] = 4;
+        const remaining = visible.map(c => Math.max(0, 4 - c));
+        const seen = new Set();
+        const candidates = [];
+        for (let i = 0; i < all.length; i++) {
+          const discardId = all[i];
+          if (seen.has(discardId)) continue;
+          seen.add(discardId);
+          const nextHand = all.slice(); nextHand.splice(i, 1);
+          const remCalc = remaining.slice();
+          remCalc[discardId] = Math.min(4, remCalc[discardId] + 1);
+          const uke = calcUkeire(nextHand, remCalc, soloState.ankans.length);
+          candidates.push({ discardId, shanten: uke.baseShanten, ukeCount: uke.totalCount, ukeTiles: uke.tiles });
+        }
+        candidates.sort((a, b) => (a.shanten - b.shanten) || (b.ukeCount - a.ukeCount));
+        return candidates;
+      }
+
+      function classifyDiscardRank(chosenId, candidates) {
+        if (!candidates.length) {
+          return { key: 'circle', label: '評価対象外', cls: 'verdict-circle' };
+        }
+        const best = candidates[0];
+        const current = candidates.find(c => c.discardId === chosenId) || candidates[candidates.length - 1];
+
+        if (current.shanten === best.shanten && current.ukeCount === best.ukeCount) {
+          return { key: 'double', label: '最善一致', cls: 'verdict-double' };
+        }
+
+        const shantenDiff = current.shanten - best.shanten;
+        const ukeDiff = best.ukeCount - current.ukeCount;
+
+        if (shantenDiff === 0 && ukeDiff <= Math.max(2, Math.ceil(best.ukeCount * 0.2))) {
+          return { key: 'circle', label: '良い打牌', cls: 'verdict-circle' };
+        }
+        if (shantenDiff === 0 || (shantenDiff === 1 && ukeDiff <= best.ukeCount)) {
+          return { key: 'triangle', label: '次点・やや損', cls: 'verdict-triangle' };
+        }
+        return { key: 'cross', label: '悪手・効率低下', cls: 'verdict-cross' };
+      }
+
+      function syncAdviceToggleUi() {
+        const btn = document.getElementById('btn-toggle-advice');
+        const adviceEl = document.getElementById('solo-advice');
+        btn.setAttribute('aria-pressed', String(showSoloAdvice));
+        btn.textContent = showSoloAdvice ? '受け入れ評価を隠す' : '受け入れ評価を表示';
+        adviceEl.classList.toggle('hidden', !showSoloAdvice);
+        adviceEl.setAttribute('aria-expanded', String(showSoloAdvice));
+      }
+
+      function renderVerdict() {
+        const iconEl = document.getElementById('solo-verdict-icon');
+        const titleEl = document.getElementById('solo-verdict-title');
+        const detailEl = document.getElementById('solo-verdict-detail');
+
+        if (!soloState.lastVerdict) {
+          iconEl.innerHTML = '';
+          titleEl.className = 'verdict-title';
+          titleEl.textContent = '牌を選んで打牌してください';
+          detailEl.textContent = '打牌ごとに、赤い二重丸（最善）・丸（良い）・三角（次点）・バツ（悪手）で評価します。';
+          return;
+        }
+
+        const v = soloState.lastVerdict;
+        iconEl.innerHTML = buildVerdictSvg(v.key);
+        titleEl.className = `verdict-title ${v.cls}`;
+        titleEl.textContent = `${v.label}：打 ${TILES[v.chosenId].short}`;
+        detailEl.textContent = v.detail;
+      }
+
+      function renderHistory() {
+        const el = document.getElementById('solo-history');
+        if (soloState.history.length === 0) {
+          el.innerHTML = '<span class="hint-text">まだ打牌していません</span>';
+          return;
+        }
+        const recent = soloState.history.slice(-10);
+        el.innerHTML = recent.map(item => `
+          <span class="history-chip" title="${item.turn}巡目：打 ${TILES[item.id].short}（${item.label}）">
+            ${buildVerdictSvg(item.key)}
+            <span>${item.turn}巡 ${TILES[item.id].short}</span>
+          </span>
+        `).join('');
+      }
+
+      function renderTenpaiBar(shanten) {
+        const bar = document.getElementById('solo-tenpai-bar');
+        const totalEl = document.getElementById('solo-tenpai-total');
+        const tilesEl = document.getElementById('solo-tenpai-tiles');
+
+        // 0向聴（聴牌・リーチ形）かつ局中のみ表示
+        if (shanten !== 0 || soloState.tsumo === null) {
+          bar.classList.add('hidden');
+          tilesEl.innerHTML = '';
+          totalEl.textContent = '';
+          return;
+        }
+
+        const remaining = getRemainingWallCounts();
+        const waits = calcUkeire(soloState.hand, remaining, soloState.ankans.length);
+
+        bar.classList.remove('hidden');
+        totalEl.textContent = `待ち牌 合計 ${waits.totalCount}枚`;
+
+        if (waits.tiles.length === 0) {
+          tilesEl.innerHTML = '<span class="hint-text">山に残りなし（空聴）</span>';
+          return;
+        }
+
+        tilesEl.innerHTML = waits.tiles
+          .map(({ id, rem }) => `
+            <span class="tenpai-chip">
+              ${buildTileSvg(id)}
+              <span>${TILES[id].short} 残り${rem}枚</span>
+            </span>
+          `)
+          .join('');
+      }
+
+      function renderSolo() {
+        syncAdviceToggleUi();
+        renderVerdict();
+        renderHistory();
+
+        const meldsEl = document.getElementById('solo-melds');
+        meldsEl.innerHTML = soloState.ankans.length === 0 ? '<span class="hint-text">なし</span>' : '';
+        for (const id of soloState.ankans) {
+          const div = document.createElement('div');
+          div.className = 'meld-group';
+          div.textContent = `暗槓: ${TILES[id].short}×4`;
+          meldsEl.appendChild(div);
+        }
+
+        const current = soloState.tsumo !== null ? [...soloState.hand, soloState.tsumo] : soloState.hand;
+        const shanten = calcShanten(current, soloState.ankans.length);
+        renderTenpaiBar(shanten);
+
+        const handEl = document.getElementById('solo-hand');
+        handEl.innerHTML = '';
+        soloState.hand.forEach((id, idx) => handEl.appendChild(createTileElement(id, { onClick: () => discardSolo(idx) })));
+        if (soloState.tsumo !== null) {
+          handEl.appendChild(createTileElement(soloState.tsumo, { isTsumo: true, onClick: () => discardSolo(soloState.hand.length) }));
+        }
+
+        document.getElementById('solo-shanten').textContent = shanten === -1 ? '和了形' : `${shanten}向聴`;
+        document.getElementById('solo-wall').textContent = `${soloState.wall.length}枚`;
+        document.getElementById('solo-turns').textContent = `${soloState.turns}`;
+        document.getElementById('solo-accuracy').textContent = soloState.turns
+          ? `${Math.round((soloState.optimalMatches / soloState.turns) * 100)}%`
+          : '-';
+
+        const ankanBtn = document.getElementById('btn-solo-ankan');
+        const ankanId = getAnkanCandidate();
+        ankanBtn.disabled = ankanId === null || soloState.finished;
+        ankanBtn.textContent = ankanId !== null ? `暗槓する（${TILES[ankanId].short}）` : '暗槓する';
+
+        const adviceEl = document.getElementById('solo-advice');
+        if (!showSoloAdvice) return;
+
+        if (soloState.tsumo === null) {
+          adviceEl.innerHTML = '<p class="hint-text">局が終了しました。「配牌やり直し」を押してください。</p>';
+          return;
+        }
+        const rows = evaluateDiscards().slice(0, 8).map((c, idx) => {
+          const sample = c.ukeTiles.slice(0, 6).map(x => `${TILES[x.id].short}(${x.rem})`).join(' ');
+          return `<tr>
+            <td class="${idx === 0 ? 'best' : ''}">${idx === 0 ? '★ 最善' : idx + 1}</td>
+            <td><strong>${TILES[c.discardId].short}</strong></td>
+            <td>${c.shanten === -1 ? '聴牌' : `${c.shanten}向聴`}</td>
+            <td><strong>${c.ukeCount}枚</strong></td>
+            <td>${sample || '-'}</td>
+          </tr>`;
+        }).join('');
+        adviceEl.innerHTML = `<table><thead><tr><th>評価</th><th>打牌</th><th>後シャンテン</th><th>受け入れ</th><th>主な有効牌</th></tr></thead><tbody>${rows}</tbody></table>`;
+      }
+
+      function discardSolo(idxInCurrent) {
+        if (soloState.finished || soloState.tsumo === null) return;
+        const all = [...soloState.hand, soloState.tsumo];
+        const chosen = all[idxInCurrent];
+        const candidates = evaluateDiscards();
+        const best = candidates[0];
+        const rank = classifyDiscardRank(chosen, candidates);
+        const isOptimal = rank.key === 'double';
+
+        soloState.turns++;
+        if (isOptimal) soloState.optimalMatches++;
+
+        soloState.history.push({
+          turn: soloState.turns,
+          id: chosen,
+          key: rank.key,
+          label: rank.label,
+        });
+
+        soloState.lastVerdict = {
+          key: rank.key,
+          label: rank.label,
+          cls: rank.cls,
+          chosenId: chosen,
+          detail: isOptimal
+            ? `受け入れ ${best.ukeCount}枚（最善の打牌です）`
+            : `最善候補は ${TILES[best.discardId].short}（受け入れ ${best.ukeCount}枚）`,
+        };
+
+        all.splice(idxInCurrent, 1);
+        all.sort((a, b) => a - b);
+        const afterShanten = calcShanten(all, soloState.ankans.length);
+
+        if (afterShanten === -1 || soloState.wall.length === 0) {
+          soloState.hand = all;
+          soloState.tsumo = null;
+          soloState.finished = true;
+          document.getElementById('solo-status').textContent = afterShanten === -1
+            ? `和了形到達（${soloState.turns}打牌）`
+            : '流局（山牌切れ）';
+          renderSolo();
+          return;
+        }
+
+        soloState.hand = all;
+        soloState.tsumo = soloState.wall.pop();
+        document.getElementById('solo-status').textContent = '';
+        renderSolo();
+      }
+
+      function doSoloAnkan() {
+        const id = getAnkanCandidate();
+        if (id === null || soloState.finished) return;
+        const all = [...soloState.hand, soloState.tsumo].filter(t => t !== id).sort((a, b) => a - b);
+        soloState.ankans.push(id);
+        soloState.hand = all;
+        soloState.tsumo = soloState.wall.pop();
+        document.getElementById('solo-status').textContent = `暗槓（${TILES[id].short}）→ 嶺上牌ツモ`;
+        renderSolo();
+      }
+
+      // ===== 4. 初期化 =====
+      document.getElementById('btn-toggle-advice').addEventListener('click', () => {
+        showSoloAdvice = !showSoloAdvice;
+        renderSolo();
+      });
+
+      document.getElementById('btn-solo-new').addEventListener('click', () => {
+        const wall = createShuffledWall();
+        soloState = {
+          wall,
+          hand: wall.splice(0, 13).sort((a, b) => a - b),
+          tsumo: wall.pop(),
+          ankans: [],
+          turns: 0,
+          optimalMatches: 0,
+          finished: false,
+          history: [],
+          lastVerdict: null,
+        };
+        document.getElementById('solo-status').textContent = '';
+        renderSolo();
+      });
+
+      document.getElementById('btn-solo-ankan').addEventListener('click', doSoloAnkan);
+      document.getElementById('btn-solo-new').click();
+    })();
+  </script>
+</body>
+</html>
